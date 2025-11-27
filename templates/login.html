@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>로그인 - AI 연애 시뮬레이터</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            background: #f4f4f7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+        .card {
+            background: #fff;
+            padding: 24px 28px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            width: 320px;
+        }
+        h1 {
+            margin: 0 0 12px;
+            font-size: 1.3rem;
+            text-align: center;
+        }
+        p {
+            margin: 0 0 20px;
+            font-size: 0.85rem;
+            color: #666;
+            text-align: center;
+        }
+        input {
+            width: 100%;
+            padding: 8px 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 0.9rem;
+        }
+        button {
+            width: 100%;
+            padding: 9px 10px;
+            border-radius: 999px;
+            border: none;
+            background: linear-gradient(135deg, #ff7aa2, #ff9966);
+            color: #fff;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .signup {
+            margin-top: 12px;
+            font-size: 0.8rem;
+            text-align: center;
+        }
+        .error {
+            color: #e11d48;
+            font-size: 0.8rem;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        a {
+            color: #4f46e5;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>AI 연애 시뮬레이터</h1>
+    <p>로그인 후 나만의 AI 연애 상대와 대화를 시작해봐.</p>
+
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post">
+        <input type="text" name="username" placeholder="아이디" required>
+        <input type="password" name="password" placeholder="비밀번호" required>
+        <button type="submit">로그인</button>
+    </form>
+
+    <div class="signup">
+        계정이 없나요? <a href="{{ url_for('signup') }}">회원가입</a>
+    </div>
+</div>
+</body>
+</html>

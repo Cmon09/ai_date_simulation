@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>메인 - AI 연애 시뮬레이터</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            background: #f4f4f7;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            background: #fff;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .top-bar h1 {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+        .top-bar a {
+            font-size: 0.85rem;
+            color: #ef4444;
+            text-decoration: none;
+        }
+        .layout {
+            display: flex;
+            height: calc(100vh - 52px);
+        }
+        .sidebar {
+            width: 260px;
+            padding: 16px;
+            background: #f9fafb;
+            border-right: 1px solid #e5e7eb;
+            overflow-y: auto;
+        }
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .settings {
+            padding: 12px 16px;
+            background: #fff;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .settings h2 {
+            margin: 0 0 8px;
+            font-size: 0.95rem;
+        }
+        .settings-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .settings-row label {
+            font-size: 0.8rem;
+            width: 100%;
+        }
+        .settings-row input,
+        .settings-row select,
+        .settings-row textarea {
+            width: 100%;
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            font-size: 0.85rem;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 50px;
+        }
+        .btn-primary {
+            border: none;
+            background: linear-gradient(135deg, #ff7aa2, #ff9966);
+            color: #fff;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .chat-box {
+            flex: 1;
+            padding: 12px 16px;
+            overflow-y: auto;
+            background: #f3f4f6;
+        }
+        .chat-message {
+            margin: 6px 0;
+            display: flex;
+        }
+        .chat-message.user {
+            justify-content: flex-end;
+        }
+        .chat-message.ai {
+            justify-content: flex-start;
+        }
+        .bubble {
+            max-width: 70%;
+            padding: 8px 10px;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+        .bubble.user {
+            background: #4f46e5;
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+        .bubble.ai {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            color: #111827;
+            border-bottom-left-radius: 4px;
+        }
+        .chat-input-area {
+            padding: 10px 16px;
+            background: #fff;
+            border-top: 1px solid #e5e7eb;
+        }
+        .chat-input-area form {
+            display: flex;
+            gap: 8px;
+        }
+        .chat-input-area input[type="text"] {
+            flex: 1;
+            padding: 8px 10px;
+            border-radius: 999px;
+            border: 1px solid #d1d5db;
+            font-size: 0.9rem;
+        }
+        .status {
+            font-size: 0.8rem;
+            color: #6b7280;
+            padding: 4px 16px;
+        }
+        .affection-box {
+            margin-top: 12px;
+            font-size: 0.85rem;
+        }
+        .affection-bar-outer {
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: #e5e7eb;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+        .affection-bar-inner {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f97316, #ec4899);
+        }
+        .affection-text {
+            text-align: right;
+            font-size: 0.8rem;
+            margin-top: 2px;
+            color: #6b7280;
+        }
+        .partner-img-wrapper {
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .partner-img-wrapper img {
+            width: 100%;
+            border-radius: 16px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+<div class="top-bar">
+    <h1>AI 연애 시뮬레이터 💌</h1>
+    <a href="{{ url_for('logout') }}">로그아웃</a>
+</div>
+
+<div class="layout">
+    <div class="sidebar">
+
+        {% if partner_image %}
+        <div class="partner-img-wrapper">
+            <img src="{{ partner_image }}" alt="AI 연애 상대">
+        </div>
+        {% endif %}
+
+        <div class="affection-box">
+            <div>호감도</div>
+            <div class="affection-bar-outer">
+                <div class="affection-bar-inner" id="affection-bar" style="width: {{ affection or 0 }}%;"></div>
+            </div>
+            <div class="affection-text" id="affection-text">{{ affection or 0 }}/100</div>
+        </div>
+    </div>
+
+    <div class="main">
+
+        <!-- started가 True일 때 설정창 숨김 -->
+        <div class="settings" id="settings-panel" {% if started %}style="display:none"{% endif %}>
+            <!-- ✅ 이미지 업로드 위해 enctype 추가 -->
+            <form method="post" enctype="multipart/form-data">
+                <h2>AI 연애 상대 설정</h2>
+
+                <div class="settings-row">
+                    <label>당신의 성별</label>
+                    <select name="user_gender">
+                        <option value="남성">남성</option>
+                        <option value="여성">여성</option>
+                        <option value="기타">기타</option>
+                    </select>
+                </div>
+
+                <div class="settings-row">
+                    <label>AI가 당신을 부를 호칭</label>
+                    <input type="text" name="user_title" placeholder="자기야">
+                </div>
+
+                <div class="settings-row">
+                    <label>AI 연애 상대 이름</label>
+                    <input type="text" name="ai_title" placeholder="하나">
+                </div>
+
+                <div class="settings-row">
+                    <label>당신의 이상형</label>
+                    <textarea name="ideal_type"></textarea>
+                </div>
+
+                <!-- ✅ 사용자 이미지 업로드 -->
+                <div class="settings-row">
+                    <label>AI 연애 상대 이미지 (선택)</label>
+                    <input type="file" name="partner_image" accept="image/*">
+                </div>
+
+                <button class="btn-primary">이 설정으로 시작하기</button>
+            </form>
+        </div>
+
+        <div class="status">
+            {% if ai_title %}
+                설정이 완료되었습니다. 아래에서 대화를 시작해보세요.
+            {% else %}
+                먼저 설정을 완료해주세요.
+            {% endif %}
+        </div>
+
+        <div class="chat-box" id="chat-box">
+            {% if first_message %}
+                <div class="chat-message ai">
+                    <div class="bubble ai">{{ first_message }}</div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="chat-input-area">
+            <form id="chat-form">
+                <input
+                    type="text"
+                    id="chat-input"
+                    placeholder="메시지를 입력하세요"
+                    {% if not ai_title %}disabled{% endif %}>
+                <button
+                    type="submit"
+                    class="btn-primary"
+                    id="send-btn"
+                    {% if not ai_title %}disabled{% endif %}>
+                    보내기
+                </button>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+
+<script>
+    const chatForm = document.getElementById("chat-form");
+    const chatInput = document.getElementById("chat-input");
+    const chatBox = document.getElementById("chat-box");
+    const sendBtn = document.getElementById("send-btn");
+    const affectionBar = document.getElementById("affection-bar");
+    const affectionText = document.getElementById("affection-text");
+
+    function addMessage(text, sender) {
+        const msgDiv = document.createElement("div");
+        msgDiv.classList.add("chat-message", sender);
+
+        const bubble = document.createElement("div");
+        bubble.classList.add("bubble", sender === "user" ? "user" : "ai");
+        bubble.textContent = text;
+
+        msgDiv.appendChild(bubble);
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    if (chatForm) {
+        chatForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            addMessage(text, "user");
+            chatInput.value = "";
+            chatInput.focus();
+
+            sendBtn.disabled = true;
+            sendBtn.textContent = "전송 중...";
+
+            try {
+                const res = await fetch("/chat", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({ message: text })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.error || "서버 오류 발생");
+                } else {
+                    // ✅ /quit 인 경우: reset 플래그가 True
+                    if (data.reset) {
+                        addMessage(data.reply, "ai");
+                        // 잠깐 보여주고 새로고침해서 설정 화면으로
+                        setTimeout(() => {
+                            location.reload();
+                        }, 800);
+                        return;
+                    }
+
+                    addMessage(data.reply, "ai");
+                    affectionBar.style.width = data.affection + "%";
+                    affectionText.textContent = data.affection + "/100";
+                }
+            } catch (err) {
+                alert("통신 오류: " + err.message);
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = "보내기";
+            }
+        });
+    }
+
+</script>
+
+</body>
+</html>
